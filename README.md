@@ -9,7 +9,7 @@ transaction entry, Plotly dashboards, filtering, and CSV export.
 - Update existing expense and income transactions.
 - Manage users, categories, groups, and payment methods.
 - Soft-disable categories and payment methods.
-- Dashboard summaries by category, month, and payment method.
+- Dashboard summaries by category, month, payment method, and paid-by user.
 - Date filters and transaction export.
 - Parameterized SQL through a centralized `db.py` data layer.
 - Pydantic models for form validation and Pydantic Settings for `.env` config.

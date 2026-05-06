@@ -327,3 +327,19 @@ def get_payment_method_summary(
         """,
         (start_date, start_date, end_date, end_date),
     )
+
+
+def get_paid_by_summary(start_date: Any | None = None, end_date: Any | None = None) -> pd.DataFrame:
+    return fetch_dataframe(
+        """
+        SELECT u.name AS paid_by, SUM(e.amount) AS total
+        FROM expenses e
+        JOIN users u ON u.id = e.paid_by
+        WHERE e.expense_type = 'expense'
+          AND (? IS NULL OR e.date >= ?)
+          AND (? IS NULL OR e.date <= ?)
+        GROUP BY u.name
+        ORDER BY total DESC
+        """,
+        (start_date, start_date, end_date, end_date),
+    )

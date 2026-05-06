@@ -6,6 +6,7 @@ import streamlit as st
 
 import db
 from models import ExpenseCreate
+from utils import format_currency
 
 
 st.set_page_config(page_title="Add Expense", layout="wide")
@@ -54,7 +55,7 @@ def expense_label(expense: dict) -> str:
     group = f" | {expense['group_name']}" if expense["group_name"] else ""
     return (
         f"#{expense['id']} | {expense['date']} | {expense['expense_type']} | "
-        f"{expense['category_name']} | INR {expense['amount']:,.2f}{group}"
+        f"{expense['category_name']} | {format_currency(expense['amount'])}{group}"
     )
 
 
