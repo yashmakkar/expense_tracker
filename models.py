@@ -48,6 +48,7 @@ class ExpenseCreate(BaseModel):
     amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     paid_by: int = Field(gt=0)
     category_id: int = Field(gt=0)
+    subcategory_id: int | None = Field(default=None, gt=0)
     group_id: int | None = Field(default=None, gt=0)
     payment_method_id: int = Field(gt=0)
     description: str | None = Field(default=None, max_length=500)

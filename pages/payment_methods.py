@@ -3,10 +3,12 @@ import streamlit as st
 
 import db
 from models import PaymentMethodCreate
+from ui import apply_theme, page_header
 
 
 st.set_page_config(page_title="Payment Methods", layout="wide")
-st.title("Payment Method Management")
+apply_theme()
+page_header("How you pay", "Payment methods", "Control which payment methods are available for new transactions.")
 
 
 def refresh() -> None:
@@ -30,16 +32,24 @@ if submitted:
     except Exception as exc:
         st.error(f"Could not add payment method: {exc}")
 
-st.subheader("Payment Methods")
+st.subheader("Available payment methods")
 rows = db.get_payment_methods()
 if not rows:
     st.info("No payment methods yet.")
 else:
-    for row in rows:
-        cols = st.columns([3, 1, 1])
-        cols[0].write(row["name"])
-        cols[1].write("Active" if row["is_active"] else "Inactive")
-        action = "Disable" if row["is_active"] else "Enable"
-        if cols[2].button(action, key=f"payment-method-{row['id']}"):
-            db.set_payment_method_active(row["id"], not row["is_active"])
-            refresh()
+    method_options = {row["name"]: row["id"] for row in rows}
+    active_methods = [row["name"] for row in rows if row["is_active"]]
+    with st.form("active_payment_methods"):
+        selected_methods = st.multiselect(
+            "Choose the payment methods available in new transactions",
+            list(method_options),
+            default=active_methods,
+        )
+        active_submitted = st.form_submit_button("Save availability", type="primary")
+
+    if active_submitted:
+        selected_ids = {method_options[name] for name in selected_methods}
+        for method_id in method_options.values():
+            db.set_payment_method_active(method_id, method_id in selected_ids)
+        st.success("Payment method availability updated.")
+        refresh()

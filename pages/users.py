@@ -3,10 +3,12 @@ import streamlit as st
 
 import db
 from models import UserCreate
+from ui import apply_theme, page_header
 
 
 st.set_page_config(page_title="Users", layout="wide")
-st.title("User Management")
+apply_theme()
+page_header("People", "Users", "Manage the people who can be selected when recording a transaction.")
 
 
 def refresh() -> None:
@@ -30,14 +32,15 @@ if submitted:
     except Exception as exc:
         st.error(f"Could not add user: {exc}")
 
-st.subheader("Users")
+st.subheader("Manage users")
 rows = db.get_users()
 if not rows:
     st.info("No users yet.")
 else:
-    st.dataframe(rows, use_container_width=True, hide_index=True)
+    names = " · ".join(row["name"] for row in rows)
+    st.caption(f"{len(rows)} user{'s' if len(rows) != 1 else ''} available for transactions: {names}")
 
-    with st.expander("Edit or delete user"):
+    with st.expander("Edit or delete a user"):
         selected = st.selectbox("User", rows, format_func=lambda row: row["name"])
         new_name = st.text_input("Name", selected["name"])
         left, right = st.columns(2)

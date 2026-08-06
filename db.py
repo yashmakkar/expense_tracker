@@ -88,6 +88,13 @@ def create_category(name: str) -> None:
     execute("INSERT INTO categories (name) VALUES (?)", (name.strip(),))
 
 
+def create_subcategory(name: str, category_id: int) -> None:
+    execute(
+        "INSERT INTO subcategories (name, category_id) VALUES (?, ?)",
+        (name.strip(), category_id),
+    )
+
+
 def update_category(category_id: int, name: str, is_active: bool) -> None:
     execute(
         "UPDATE categories SET name = ?, is_active = ? WHERE id = ?",
@@ -100,11 +107,20 @@ def set_category_active(category_id: int, is_active: bool) -> None:
 
 
 def get_categories(active_only: bool = False) -> list[dict[str, Any]]:
-    if active_only:
-        return fetch_all(
-            "SELECT id, name, is_active FROM categories WHERE is_active = 1 ORDER BY name"
-        )
-    return fetch_all("SELECT id, name, is_active FROM categories ORDER BY name")
+    active_filter = "WHERE is_active = 1" if active_only else ""
+    return fetch_all(f"SELECT id, name, is_active FROM categories {active_filter} ORDER BY name")
+
+
+def get_root_categories(active_only: bool = False) -> list[dict[str, Any]]:
+    return get_categories(active_only=active_only)
+
+
+def get_subcategories(category_id: int, active_only: bool = False) -> list[dict[str, Any]]:
+    active_filter = "AND is_active = 1" if active_only else ""
+    return fetch_all(
+        f"SELECT id, name, is_active, category_id FROM subcategories WHERE category_id = ? {active_filter} ORDER BY name",
+        (category_id,),
+    )
 
 
 def create_group(name: str, group_type: str | None) -> None:
@@ -153,16 +169,17 @@ def create_expense(expense: ExpenseCreate) -> None:
     execute(
         """
         INSERT INTO expenses (
-            date, amount, paid_by, category_id, group_id, payment_method_id,
+            date, amount, paid_by, category_id, subcategory_id, group_id, payment_method_id,
             description, expense_type
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             expense.date,
             expense.amount,
             expense.paid_by,
             expense.category_id,
+            expense.subcategory_id,
             expense.group_id,
             expense.payment_method_id,
             expense.description,
@@ -179,6 +196,7 @@ def update_expense(expense_id: int, expense: ExpenseCreate) -> None:
             amount = ?,
             paid_by = ?,
             category_id = ?,
+            subcategory_id = ?,
             group_id = ?,
             payment_method_id = ?,
             description = ?,
@@ -190,6 +208,7 @@ def update_expense(expense_id: int, expense: ExpenseCreate) -> None:
             expense.amount,
             expense.paid_by,
             expense.category_id,
+            expense.subcategory_id,
             expense.group_id,
             expense.payment_method_id,
             expense.description,
@@ -212,17 +231,20 @@ def get_expense_records() -> list[dict[str, Any]]:
             e.amount,
             e.paid_by,
             e.category_id,
+            e.subcategory_id,
             e.group_id,
             e.payment_method_id,
             e.description,
             e.expense_type,
             u.name AS paid_by_name,
             c.name AS category_name,
+            sc.name AS subcategory_name,
             g.name AS group_name,
             pm.name AS payment_method_name
         FROM expenses e
         JOIN users u ON u.id = e.paid_by
         JOIN categories c ON c.id = e.category_id
+        LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
         JOIN payment_methods pm ON pm.id = e.payment_method_id
         LEFT JOIN groups g ON g.id = e.group_id
         ORDER BY e.date DESC, e.created_at DESC, e.id DESC
@@ -246,6 +268,7 @@ def get_expenses(
             e.expense_type,
             u.name AS paid_by,
             c.name AS category,
+            sc.name AS subcategory,
             g.name AS group_name,
             pm.name AS payment_method,
             e.description,
@@ -253,6 +276,7 @@ def get_expenses(
         FROM expenses e
         JOIN users u ON u.id = e.paid_by
         JOIN categories c ON c.id = e.category_id
+        LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
         JOIN payment_methods pm ON pm.id = e.payment_method_id
         LEFT JOIN groups g ON g.id = e.group_id
         WHERE (? IS NULL OR e.date >= ?)

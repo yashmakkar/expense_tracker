@@ -3,10 +3,12 @@ import streamlit as st
 
 import db
 from models import GroupCreate
+from ui import apply_theme, page_header
 
 
 st.set_page_config(page_title="Groups", layout="wide")
-st.title("Group Management")
+apply_theme()
+page_header("Shared context", "Groups", "Create groups for trips, events, households, or any spending you want to track together.")
 
 
 def refresh() -> None:
@@ -31,7 +33,7 @@ if submitted:
     except Exception as exc:
         st.error(f"Could not add group: {exc}")
 
-st.subheader("Groups")
+st.subheader("Your groups")
 rows = db.get_groups()
 if not rows:
     st.info("No groups yet.")
